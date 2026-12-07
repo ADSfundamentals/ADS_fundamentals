@@ -43,6 +43,19 @@ MLR Assumptions & Diagnostics
 - [Assumptions Lecture Slides](lectures/l4/assumptions.pdf)
 - [Influential Observations Lecture Slides](lectures/l4/influence.pdf)
 
+### Recordings
+
+We have a lot of material to cover this week, so we will focus on only the *Assumptions* slides during the live lecture
+meetings. I have pre-recorded the lecture on *Influential Observations* and embedded the videos below. Note that these
+recordings are **not optional content**. You will need to check for influential cases in your assignments, and the
+associated theory is valid exam material.
+
+{{< video https://youtu.be/02X-3HELCsQ >}}
+
+<br>
+
+{{< video https://youtu.be/rzQOCkS8bO4 >}}
+
 <!----------------------------------------------------------------------------------------------------------------------
 
 ## Week 5 {#w5}

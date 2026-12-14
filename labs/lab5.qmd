@@ -39,6 +39,7 @@ format:
     embed-resources: true
 ---
 ```
+
 We will use the following packages in this practical:
 
 ```{r, message = FALSE, warning = FALSE}
@@ -67,7 +68,6 @@ For logistic regression, it important to know and check what category the predic
 
 When a model is stored in an object you can ask for the coefficients *(model\$coeffients)*, the predicted probabilities of belonging to the 'higher' category category *(model\$fitted.values)*, and the aic *(model\$aic)*. To investigate all additional model information that is stored in the object, check out the list of the model by selecting it in the environment-list.
 
-
 ### Working with odds and log-odds
 
 Before we get started with logistic modelling it helps to understand how odds, log-odds, and probability are related. Essentially, they are all just different expressions of the same thing and converting between them involve simple formulas.
@@ -91,7 +91,7 @@ data
 1.  **Add the following variables to the dataset:**
 
 - **the total number of trials for each observation (i.e., the sum of the `no` and `yes` trials for each row)**
-- **the proportion of yes trials in each row (i.e. yes divided by the total)**
+- **the proportion of yes trials in each row (i.e. yes divided by the total). Note that "no" means the counts of trials where this didn't occur.**
 - **the log-odds of inhibition for each row (i.e. the log-odds of `yes` vs `no`)**
 
 ```{r, include=params$answers}
@@ -119,6 +119,8 @@ You can compute the value of this column using the following formulation of the 
 
 $$ log(odds) = log(\frac{yes + 0.5} {no + 0.5}) $$
 
+You can make a function of the formula in the question before using it to make a new column.
+
 ```{r, include=params$answers}
 robustLogit <- function(x, y) log((x + 0.5) / (y + 0.5))
 
@@ -142,11 +144,10 @@ summary(glm(prop ~ conc,
             weights = total, 
             data = data))
 
-# A unit increase in conc increases the log-odds of inhibition by 0.0121 units, and this increase is statistically significant.
+# For every one unit increase in concentration, the odds of inhibition are approximately 1.0122 times higher (exp(0.01215) = 1.0122) and this increase is statistically significant.
 
 # If we exponentiate the slope estimate, we can get an interpretation in odds units, but the effect becomes multiplicative instead of additive. So for every unit increase in conc, the odds of inhibition are 1.01215 times higher. Note then that odds above 1 indicate inhibition is x-times higher, while odds below 1 indicate inhibition is x-times less.
 ```
-
 
 ### Titanic data
 
@@ -159,7 +160,7 @@ You will work with the `titanic` data set which you can download [here](../data/
 
 **Exercise 3**
 
-1.  **Read in the data from the "titanic.csv" file, selecting only the variables `Survived`, `Pclass`, `Sex` and `Age`. If necessary, correct the class of the variables.**
+1.  **Read in the data from the "titanic.csv" file including the variables `Survived`, `Pclass`, `Sex` and `Age`. If necessary, correct the class of the variables.**
 
 ```{r, include=params$answers}
 dataDir <- "data"
@@ -181,7 +182,7 @@ titanic <- read_csv(here::here(dataDir, "titanic.csv")) %>%
 # age is related to the outcome as younger passengers have a higher probability of survival
 ```
 
-3.  **Investigate how many passengers survived in each class. You can do this visually by creating a bar plot, or by using the `table()` function. Search `??table` for more information.**
+3.  **Investigate how many passengers survived in each class. You can do this visually by creating a bar plot, or by using the `table()` function. Search `?table` of `?prop.table` for more information.**
 
 ```{r, include=params$answers}
 titanic %>% 
@@ -220,7 +221,7 @@ titanic %>%
 
 ```
 
-5.  **Investigate the relationship between age and survival by creating a histogram of the age of survivors versus non-survivors.**
+5.  **Investigate the relationship between age and survival by creating a histogram of the age of survivors versus non-survivors and interpret your findings.**
 
 ```{r, include=params$answers}
 titanic %>% 
@@ -236,9 +237,9 @@ titanic %>%
 
 ### No predictors
 
-*Exercise 4**
+**Exercise 4**
 
-1. **Specify a logistic regression model where "Survived" is the outcome and there are no predictors.**
+1.  **Specify a logistic regression model where "Survived" is the outcome and there are no predictors.**
 
 ```{r, include=params$answers}
 glm(Survived ~ 1, 
@@ -247,9 +248,9 @@ glm(Survived ~ 1,
   summary()
 
 # A logistic regression without any predictors is simply modelling the log-odds of survival for the entire population (the intercept, beta0).
-# The log-odds are -0.473, and the odds are $exp(-0.473) = 0.623$.
+# The log-odds are -0.46598, and the odds are $exp(-0.46598) = 0.623$.
 
-# We can also get the odds from a frequency table: the probability of survival is $342/549 = 0.623$. The log-odds equals exp(beta0) = -0.473.
+# We can also get the odds from a frequency table: the probability of survival is $342/545 = 0.6275$. The log-odds equals log(0.6275)= -0.46598.
 
 titanic %>% 
   count(Survived) %>% 
@@ -258,12 +259,11 @@ titanic %>%
   kable_paper(bootstrap_options = "striped", full_width = FALSE)
 ```
 
-
 ### Binary predictor
 
 **Exercise 5**
 
-1. **Specify a logistic regression model where "Survived" is the outcome and "Sex" is the only predictor.**
+1.  **Specify a logistic regression model where "Survived" is the outcome and "Sex" is the only predictor.**
 
 ```{r, include=params$answers}
 glm(Survived ~ Sex, 
@@ -272,22 +272,21 @@ glm(Survived ~ Sex,
   summary()
 ```
 
-2. **What does the intercept mean? What are the odds and what are the log-odds of survival for males?**
+2.  **What does the intercept mean? What are the odds and what are the log-odds of survival for males?**
 
 ```{r, include=params$answers}
 # In the model with one dichotomous predictor we are modelling logit(p) = beta0 + beta1*male.
 
 # The intercept is the log-odds of survival for women (1.0566), since the reference group is female.
 
-# The log-odds of survival for men is -2.5137 lower than for women. The odds of survival for men is 0.081, or 92% lower than females.
+# The log-odds of survival for men is -2.5051 lower than for women. The odds of survival for men is 0.082, or 92% lower than females.
 ```
-
 
 ### Categorical predictor (more than 2 categories)
 
 **Exercise 6**
 
-1. **Specify a logistic regression model where "Survived" is the outcome and "Pclass" is the only predictor.**
+1.  **Specify a logistic regression model where "Survived" is the outcome and "Pclass" is the only predictor.**
 
 ```{r, include=params$answers}
 glm(Survived ~ Pclass, 
@@ -296,7 +295,7 @@ glm(Survived ~ Pclass,
   summary()
 ```
 
-2. **Which category is the reference group? What are their odds of survival?**
+2.  **Which category is the reference group? What are their odds of survival?**
 
 ```{r, include=params$answers}
 # The reference group are 1st class passengers, represented by the intercept.
@@ -304,23 +303,23 @@ glm(Survived ~ Pclass,
 # The odds are 1.70, meaning 1st class passengers are 70% more likely to survive.
 ```
 
-3. **What are the chances of survival for 2nd and 3rd class passengers?**
+3.  **What are the chances of survival for 2nd and 3rd class passengers?**
 
 ```{r, include=params$answers}
 # For 2nd class passengers, the log-odds of survival is -0.6394.
-# The odds are  0.527, meaning 2nd class passengers are 47% less likely to survive than 1st class passengers.
+# The odds are  0.528, meaning 2nd class passengers are 47% less likely to survive than 1st class passengers.
 
-# For 3rd class passengers, the log-odds of survival is -1.646.
-# The odds are 0.188, meaning 3nd class passengers are 81% less likely to survive than 1st class passengers.
+# For 3rd class passengers, the log-odds of survival is -1.6596.
+# The odds are 0.190, meaning 3nd class passengers are 81% less likely to survive than 1st class passengers.
 ```
 
 ### Continuous predictor
 
 **Exercise 7**
 
-1. **Specify a logistic regression model where "Survived" is the outcome and "Age" is the only predictor.**
+1.  **Specify a logistic regression model where "Survived" is the outcome and "Age" is the only predictor.**
 
-**Save this model as you will come back to it later.**
+**Save this model under name `fit1` as you will come back to it later.**
 
 ```{r, include=params$answers}
 fit1 <- glm(Survived ~ Age, 
@@ -329,25 +328,25 @@ fit1 <- glm(Survived ~ Age,
 summary(fit1)
 ```
 
-2. **What does the intercept mean when there is a continuous predictor?**
+2.  **What does the intercept mean when there is a continuous predictor?**
 
 ```{r, include=params$answers}
-# In the case of a continuous predictor there is no real reference group. Instead, the intercept is the log-odds of survival when age = 0. In this model, the log-odds of survival for passengers of age 0 is -0.143, corresponding with the odds of survival at 0.867 (= exp(log odds)).
+# In the case of a continuous predictor there is no real reference group. Instead, the intercept is the log-odds of survival when age = 0. In this model, the log-odds of survival for passengers of age 0 is -0.209189, corresponding with the odds of survival at 0.8112 (= exp(log odds)).
 ```
 
-3. **How are the odds and log-odds interpreted for a continuous predictor?**
+3.  **How are the odds and log-odds interpreted for a continuous predictor?**
 
 ```{r, include=params$answers}
 # For continuous predictors, the log-odds either increase or decrease with every unit increase in the continuous predictor. So, in our model:
-# For every increase in age of one year, the log-odds of survival decrease by -0.011, meaning that as age increases the chances of survival decrease.
-# For every increase in age of one year, the odds of survival are 0.99 (= exp(-0.0112)) times the odds of those with one age unit less, or -1.09%.
+# For every increase in age of one year, the log-odds of survival decrease by -0.008774, meaning that as age increases the chances of survival decrease.
+# For every increase in age of one year, the odds of survival decrease by 0.9913 (= exp(-0.008774)) for every additional year of age.
 ```
 
 ### Multinomial model with an interaction term
 
 **Exercise 8**
 
-1. **Specify a logistic regression model `Survived` is the outcome and `Pclass` plus an interaction between `Sex` and `Age` as the predictor.**
+1.  **Specify a logistic regression model `Survived` is the outcome and `Pclass` plus an interaction between `Sex` and `Age` as the predictor. Save this model under `fit2`.**
 
 **Save this model as we will return to it later.**
 
@@ -356,12 +355,11 @@ fit2 <- glm(Survived ~ Pclass + Sex*Age, family = binomial, data = titanic)
 summary(fit2)
 ```
 
-2. **How is the significant interaction term interpreted in this model?**
+2.  **How is the significant interaction term interpreted in this model?**
 
 ```{r, include=params$answers}
 # The interaction between age and sex is significant, suggesting the slopes for age on survival are different for males and females.
 ```
-
 
 ## Model fit
 
@@ -376,7 +374,7 @@ Model selection is an important step and there are several metrics for assessing
 
 **Exercise 9**
 
-1. **Get the model summaries and indicate what the null and residual deviance are.**
+1.  **Get the model summaries and indicate what the null and residual deviance are.**
 
 ```{r, include=params$answers}
 # You can use the `summary()` command to get the deviance statistics for each model. The null and residual deviance are below the model coefficients. 
@@ -384,17 +382,17 @@ Model selection is an important step and there are several metrics for assessing
 summary(fit1)
 summary(fit2)
 
-# For model 1, the null deviance is 1186.7 and the residual deviance is 1182.3 For model 2, the null deviance is 1186.66 and the residual deviance is 793.82
+# Model 1 has a null deviance of 1182.8 and residual deviance of 1179.6. Model 2 has a null deviance of 1182.8 and residual deviance of 785.3.
 ```
 
 We can use the `anova()` function to perform an analysis of deviance that compares the difference in deviances between competing models.
 
-2. **Compare the fit of model 1 with the fit of model 2 using `anova() and`test = "Chisq"\`.**
+2.  **Compare the fit of model 1 with the fit of model 2 using `anova() and`test = "Chisq"\`.**
 
 ```{r, include=params$answers}
 anova(fit1, fit2, test = "Chisq")
 
-# The analysis of deviance indicates that there is a reduction in residual deviance of 388.46 that is statistically significant. Model 2 is a better model. For a binomial model, the statistical test should be the chi-square difference test.
+# The analysis of deviance indicates that there is a reduction in residual deviance of 394.3 that is statistically significant. Model 2 is a better model. For a binomial model, the statistical test should be the chi-square difference test.
 ```
 
 ## Information criteria
@@ -403,7 +401,7 @@ anova(fit1, fit2, test = "Chisq")
 
 **Exercise 10**
 
-1. **Use the `AIC()` function to get the AIC value for model 1 and model 2.**
+1.  **Use the `AIC()` function to get the AIC value for model 1 and model 2.**
 
 ```{r, include=params$answers}
 AIC(fit1, fit2)
@@ -413,7 +411,7 @@ AIC(fit1, fit2)
 
 **BIC** is the Bayesian Information Criterion and is very similar to AIC, but penalises a complex model *more* than the AIC would. Complex models will have a larger score indicating worse fit. One difference to the AIC is that the probability of selecting the correct model with the BIC increases as the sample size of the training set increases.
 
-2. **Use the `BIC()` function to get the BIC value for model 1 and model 2.**
+2.  **Use the `BIC()` function to get the BIC value for model 1 and model 2.**
 
 ```{r, include=params$answers}
 BIC(fit1, fit2)
@@ -421,12 +419,11 @@ BIC(fit1, fit2)
 # The BIC for model 2 is lower than the BIC for model 1, indicating that model 2 has a better fit
 ```
 
-3. **Which model should we proceed with?**
+3.  **Which model should we proceed with?**
 
 ```{r, include=params$answers}
 # Model 2, as it has lower residual deviance, AIC and BIC.
 ```
-
 
 ## Predicted probabilites
 
@@ -436,7 +433,7 @@ Proceed using the model you selected in the previous question.
 
 **Exercise 11**
 
-1. **Use the `predict()` function to generate predicted probabilities for the multivariate logistic model. `predict()` takes the following arguments:**
+1.  **Use the `predict()` function to generate predicted probabilities for the multivariate logistic model. `predict()` takes the following arguments:**
 
 - **`object`, i.e. the logistic model**
 - **`newdata`, i.e. a data set where we want to predict the outcome (we will use `titanic`)**
@@ -451,7 +448,7 @@ preds <- data.frame(predict(fit2, type = "response", se.fit = TRUE))
 # The `type="response"` option tells R to output probabilities of the form P(Y = 1|X), as opposed to other information such as the logit.
 ```
 
-2. **Add the predicted probabilities and standard errors to the data set.**
+2.  **Add the predicted probabilities and standard errors to the data set.**
 
 ```{r, include=params$answers}
 titanic$probs <- preds$fit
@@ -460,14 +457,14 @@ titanic$se    <- preds$se.fit
 # You can access the predicted probabilities using `$fit` and the standard errors as `$se.fit`.
 ```
 
-3. **Calculate the confidence intervals for the predicted probabilities and add them to the data.**
+3.  **Calculate the confidence intervals for the predicted probabilities and add them to the data.**
 
 ```{r, include=params$answers}
 titanic %<>% 
   mutate(ci_Lower = probs - 1.96 * se, 
          ci_Upper = probs + 1.96 * se)
 
-# Now we have all the information to visualize our predicted probabilities using `ggplot()`:
+# Now we have all the information that we can use to visualize our predicted probabilities using `ggplot()`:
 # Note: `geom_ribbon()` allows us to display an interval for the `y` values using `ymin` and `ymax`.* 
 
 titanic %>% 
@@ -490,4 +487,3 @@ Click **Render** in RStudio. Check that:
 - the file is self-contained: `embed-resources: true` is in your YAML header.
 
 Hand in **only** the `.html` file.
-

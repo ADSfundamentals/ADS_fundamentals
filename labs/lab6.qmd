@@ -9,7 +9,6 @@ params:
 knitr::opts_chunk$set(root.dir = here::here("./"))
 ```
 
-
 # Hand-in assignment
 
 With this hand-in assignment, you demonstrate that you can perform a logistic regression analysis using `glm()` and can check and discuss different model assumptions and diagnostics.
@@ -60,11 +59,11 @@ library(regclass)
 library(caret)
 ```
 
-We will repeat a number of steps that we also performed last week. 
+We will repeat a number of steps that we also performed last week.
 
 **Exercise 2**
 
-1.  **Read in the data from the ["titanic.csv"](../data/titanic.csv) file, which we also used for the previous practical.**
+1.  **Read in the data from the ["titanic.csv"](../data/titanic.csv) file, which we also used for the previous practical. Mutate the variables `Survived`, `Sex` and `Pclass` as we did last week.**
 
 ```{r, include=params$answers}
 # Load in the data
@@ -150,7 +149,7 @@ Sample size in logistic regression is a complex issue, but some suggest that it 
 1.  **Calculate the minimum number of positive cases needed in the model `fit1`.**
 
 ```{r, include=params$answers}
-#First we need to get the proportion of people that survived in our sample, which is 0.38*
+#First we need to get the proportion of people that survived in our sample, which is 0.39*
 
 titanic %>% 
   count(Survived) %>% 
@@ -161,9 +160,10 @@ ssize_cal <- function(k, p){
   round((10*k)/p)
 }
 
-ssize_cal(2, 0.38)
+ssize_cal(2, 0.39)
 
-#We have many more than this in our data so the sample size is large enough.*
+# Note that we use K=2 here to account for the categorical levels of Pclass.
+# We have many more than this in our data so the sample size is large enough.*
 ```
 
 ### Predictor matrix is full-rank
@@ -226,7 +226,7 @@ Influential values are extreme individual data points that can affect the fit of
 
 1.  **Use the `plot()` function to visualise the outliers and influential points of `fit2`.**
 
-**Hint: you need to specify the correct plot with the `which` argument. Check the lecture slides or search `??plot` if you are unsure.**
+**Hint: you need to specify the correct plot with the `which` argument. Check the lecture slides or search `?plot.lm` if you are unsure.**
 
 ```{r, include=params$answers}
 # There are two relevant plots to check for influential values. The first is Cook's distance plot, which shows the top 3 largest values. Note that not all outliers are influential cases, so we should also inspect the Residuals vs Leverage plot, which shows actual influential cases.
@@ -236,12 +236,12 @@ Influential values are extreme individual data points that can affect the fit of
 plot(fit2, which = c(4, 5))
 ```
 
-2. **Are there any influential cases in the Leverage vs Residuals plot? If so, what would you do?**
+2.  **Are there any influential cases in the Leverage vs Residuals plot? If so, what would you do?**
 
 ```{r, include=params$answers}
-# Leverage is the extent that the model coefficients will change if a particular observation is removed from the dataset. Points that fall outside of the red dashed line (Cook's distance) are influential.*
+# Leverage is the extent that the model coefficients will change if a particular observation is removed from the dataset. Points that fall outside of the dashed line (Cook's distance) are influential.*
 
-# There are no values which fall outside of the red dashed lines.* 
+# There are no values which fall outside of the dashed lines.* 
 
 # If there are influential observations, you can remove them, replace them with a more realistic value, or keep them as they are and make note of it when reporting results.* 
 ```
@@ -259,19 +259,19 @@ However, deviance residuals are useful for determining if the individual points 
 
 **Exercise 9**
 
-1. **Use the `resid()` function to get the deviance residuals for `fit2`.**
+1.  **Use the `resid()` function to get the deviance residuals for `fit2`.**
 
 ```{r, include=params$answers}
 dr <- resid(fit2, type = "deviance")
 ```
 
-2. **Compute the predicted logit values for the model.**
+2.  **Compute the predicted logit values for the model.**
 
 ```{r, include=params$answers}
 eta <- predict(fit2, type = "link")
 ```
 
-3. **Plot the deviance residuals.**
+3.  **Plot the deviance residuals.**
 
 ```{r, message = FALSE ,include=params$answers}
 # The first step is to bind the deviance residuals to the logit values.
@@ -292,7 +292,7 @@ Pearson residuals can also be useful in logistic regression. They measure deviat
 
 **Exercise 10**
 
-1. **Plot the pearson residuals for the model.**
+1.  **Plot the pearson residuals for the model.**
 
 ```{r, include=params$answers}
 plot(fit2, which = 1)
@@ -304,17 +304,15 @@ In last week's practical, you learned how to use the `predict()` function to cal
 
 **Exercise 11**
 
-1. **Use the `predict()` function to get model predicted probabilities for `fit1` and `fit2`.**
+1.  **Use the `predict()` function to get model predicted probabilities for `fit1` and `fit2`. Remember that `type = "response"` returns values on the odds-ratio scale making it easy to create classifications in Question 2.**
 
 ```{r, include=params$answers}
-# Remember that `type = "response"` returns values on the odds-ratio scale.
-
 prob1 <- predict(fit1, type = "response")
 
 prob2 <- predict(fit2, type = "response")
 ```
 
-2. **Create model predicted classifications for survival, for `fit1` and `fit2`.**
+2.  **Create model predicted classifications for survival, for `fit1` and `fit2`.**
 
 ```{r, include=params$answers}
 
@@ -329,7 +327,7 @@ You can read about the confusion matrix on [this Wikipedia page](https://en.wiki
 
 **Exercise 12**
 
-1. **Create two confusion matrices (one each for each model) using the classifications from the previous question. You can use the `table()` function, providing the modeled outcome as the `true` parameter and the classifications as the `pred` parameter.**
+1.  **Create two confusion matrices (one each for each model) using the classifications from the previous question. You can use the `table()` function, providing the modeled outcome as the `true` parameter and the classifications as the `pred` parameter.**
 
 ```{r, include=params$answers}
 # The confusion matrix can be interpreted as follows:
@@ -354,21 +352,17 @@ cm2
 table(true = titanic$Survived, pred = pred2)
 ```
 
-2. **Based on the confusion matrices, which model do you think makes better predictions?**
+2.  **Based on the confusion matrices, which model do you think makes better predictions?**
 
 ```{r, include=params$answers}
 # The second model makes more correct predictions according to the confusion matrix:
-
-# There are 505 correct true negative predictions, and 199 correct true positive predictions from model 2.
-# There are 469 correct true negative predictions and 136 true positive predictions from model 1 by comparison.
-
-# The first model makes more incorrect predictions too:*
-
-# There are 143 false negative predictions and 44 false positive predictions from model 2
-# There are 206 false negative predictions and 80 false positive predictions from model 1
+#There are 489 correct true negative predictions, and 210 correct true positive predictions from model 2.
+#There are 465 correct true negative predictions and 136 true positive predictions from model 1 by comparison....
+#There are 132 false negative predictions and 56 false positive predictions from model 2
+#There are 206 false negative predictions and 80 false positive predictions from model 1
 ```
 
-3. **Calculate the accuracy, sensitivity, and specificity, false positive rate, positive and negative predictive values from the confusion matrix of the model that makes the best predictions.**
+3.  **Calculate the accuracy, sensitivity, and specificity, false positive rate, positive and negative predictive values from the confusion matrix of the model that makes the best predictions.**
 
 ```{r, include=params$answers}
 # First you need to extract the true negative, false negative, true positive, and false positive values from the confusion matrix.
@@ -388,23 +382,18 @@ tibble(
   )
 ```
 
-4. **Explain what the difference metrics mean in substantive terms?**
+4.  **Explain what the difference metrics mean in substantive terms?**
 
 ```{r, include=params$answers}
-# Model accuracy is 0.79, meaning that 79% are correctly classified.
+#Model sensitivity is 0.61, meaning that if the passenger did survive, there is a 61% chance the model will detect this.
+#Model specificity is 0.90, meaning that if the passenger did not survive, there is a 90% chance the model will correctly predict this.
+#Model FPR is 0.10, meaning that if a passenger in reality did not survive, there is a 10% chance that the model predicts this passenger as surviving.
+#Model PPV is 0.79, meaning that if a passenger is predicted as surviving, there is a 79% chance that this passenger indeed survived.
 
-# Model sensitivity is 0.58, meaning that if the passenger did survive, there is a 58% chance the model will detect this.
-
-# Model specificity is 0.92, meaning that if the passenger did not survive is an 92% chance the model will detect this.
-
-# Model FPR is 0.08, meaning that if a passenger in reality did not survive, there is a 8% chance that the model predicts this passenger as surviving.
-
-# Model PPV is 0.82, meaning that if a passenger is predicted as surviving, there is a 82% chance that this passenger indeed survived.
-
-# Model NPV is 0.78, meaning that if the passenger predicted as not surviving, there is a 78% chance that this passenger indeed did not survive.
+#Model NPV is 0.79, meaning that if the passenger is predicted as not surviving, there is a 79% chance that this passenger indeed did not survive.
 ```
 
-5. **What does it mean for a model to have such low specificity, but high sensitivity?**
+5.  **What does it mean for a model to have such low specificity, but high sensitivity?**
 
 ```{r, include=params$answers}
 # Sensitivity and specificity are inversely proportioned. This means that as one increases, the other will decrease.

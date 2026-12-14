@@ -1,7 +1,7 @@
 %%% Title:    GLM and Logistic Regression
 %%% Author:   Kyle M. Lang
 %%% Created:  2017-09-12
-%%% Modified: 2025-12-04
+%%% Modified: 2026-12-14
 
 \documentclass[10pt]{beamer}
 \usetheme{Utrecht}
@@ -99,6 +99,147 @@ knit_theme$set('edit-kwrite')
 \begin{frame}{Outline}
   \tableofcontents
 \end{frame}
+
+%----------------------------------------------------------------------------------------------------------------------%
+
+\section{Motivation}
+
+%----------------------------------------------------------------------------------------------------------------------%
+
+\begin{frame}{Motivation}
+
+  So, why do we need a new type of model when linear regression has been working just fine?
+  \begin{itemize}
+  \item In a word: Classification.
+  \end{itemize}
+  \vb
+  In the classification task, we have a discrete, qualitative outcome.
+  \begin{itemize}
+  \item We will focus on problems with two-level outcomes.
+    \begin{itemize}
+    \item Alive or Dead
+    \item Pass or Fail
+    \item Pay or Default
+    \end{itemize}
+  \end{itemize}
+  \vb
+  We want to build a model that predicts class membership based on some set of interesting features.
+  \begin{itemize}
+  \item To do so, we will use \emph{logistic regression}.
+  \end{itemize}
+
+\end{frame}
+
+\watermarkoff %--------------------------------------------------------------------------------------------------------%
+
+\begin{frame}{Classification Example}
+
+  \begin{columns}
+    \begin{column}{0.5\textwidth}
+
+      Suppose we want to know the effect of study time on the probability of passing an exam.
+      \vc
+      \begin{itemize}
+      \item The probability of passing must be between 0 and 1.
+        \vc
+      \item We care about the probability of passing, but we only observe absolute success or failure.
+        \vc
+        \begin{itemize}
+        \item $Y \in \{1, 0\}$
+        \end{itemize}
+      \end{itemize}
+
+      \end{column}
+
+    \begin{column}{0.5\textwidth}
+
+<<echo = FALSE>>=
+beta <- c(-5.5, 1)
+x    <- runif(100, 0, 12)
+eta  <- beta[1] + beta[2] * x
+pi   <- exp(eta) / (1 + exp(eta))
+y    <- rbinom(100, 1, pi)
+
+dat1 <- data.frame(x, y)
+
+p1 <- gg0(x = dat1$x, y = dat1$y) +
+    xlab("Hours of Study") +
+    ylab("Probability of Passing")
+p1
+@
+
+\end{column}
+\end{columns}
+
+\end{frame}
+
+%----------------------------------------------------------------------------------------------------------------------%
+
+\begin{frame}{Linear Regression for Binary Outcomes?}
+
+  \begin{columns}
+    \begin{column}{0.5\textwidth}
+
+      What happens if we try to model these data with linear regression?
+      \vc
+      \begin{itemize}
+      \item Hmm...notice any problems?
+      \end{itemize}
+
+    \end{column}
+
+    \begin{column}{0.5\textwidth}
+
+<<echo = FALSE>>=
+p1 + geom_smooth(method = "lm", se = FALSE)
+@
+
+\end{column}
+\end{columns}
+
+\end{frame}
+
+%----------------------------------------------------------------------------------------------------------------------%
+
+\begin{frame}{Logistic Regression Visualized}
+
+  \begin{columns}
+    \begin{column}{0.5\textwidth}
+
+      We get a much better model using logistic regression.
+      \vc
+      \begin{itemize}
+      \item The link function ensures legal predicted values.
+        \vc
+      \item The sigmoidal curve implies fluctuation in the effectiveness of extra study time.
+        \vc
+        \begin{itemize}
+        \item More study time is most beneficial for students with around \Sexpr{round(-beta[1] / beta[2], 2)} hours of
+          study.
+        \end{itemize}
+      \end{itemize}
+
+    \end{column}
+
+    \begin{column}{0.5\textwidth}
+
+<<echo = FALSE>>=
+tmp  <- with(dat1, seq(min(x), max(x), length.out = 500))
+eta2 <- beta[1] + beta[2] * tmp
+pi2  <- exp(eta2) / (1 + exp(eta2))
+dat2 <- data.frame(x = tmp, y = pi2)
+
+p1 + geom_line(aes(x = x, y = y), data = dat2, colour = "blue", linewidth = 1)
+@
+
+\end{column}
+\end{columns}
+
+\end{frame}
+
+\watermarkon %---------------------------------------------------------------------------------------------------------%
+
+\sectionslide{General Linear Model}
 
 %----------------------------------------------------------------------------------------------------------------------%
 
@@ -270,7 +411,7 @@ knit_theme$set('edit-kwrite')
 
 \begin{frame}[fragile]{Intuition of Link Functions}
 
-  Suppose you uncover a burgeoning conspiracy to insight widespread civil unrest through a coordinated campaign of loud
+  Suppose you uncover a burgeoning conspiracy to incite widespread civil unrest through a coordinated campaign of loud
   mobile phone conversations on public transit. 
   \vc
   \begin{itemize}
@@ -496,139 +637,6 @@ exp(beta)
 \sectionslide{Logistic Regression}
 
 %----------------------------------------------------------------------------------------------------------------------%
-
-\begin{frame}{Logistic Regression}
-
-  So why do we care about the GLM when linear regression models have worked thus far?
-  \begin{itemize}
-  \item In a word: Classification.
-  \end{itemize}
-  \vb
-  In the classification task, we have a discrete, qualitative outcome.
-  \begin{itemize}
-  \item We will begin with the situation of two-level outcomes.
-    \begin{itemize}
-    \item Alive or Dead
-    \item Pass or Fail
-    \item Pay or Default
-    \end{itemize}
-  \end{itemize}
-  \vb
-  We want to build a model that predicts class membership based on some set of interesting features.
-  \begin{itemize}
-  \item To do so, we will use a very useful type of GLM: \emph{logistic regression}.
-  \end{itemize}
-
-\end{frame}
-
-\watermarkoff %--------------------------------------------------------------------------------------------------------%
-
-\begin{frame}{Classification Example}
-
-  \begin{columns}
-    \begin{column}{0.5\textwidth}
-
-      Suppose we want to know the effect of study time on the probability of passing an exam.
-      \vc
-      \begin{itemize}
-      \item The probability of passing must be between 0 and 1.
-        \vc
-      \item We care about the probability of passing, but we only observe absolute success or failure.
-        \vc
-        \begin{itemize}
-        \item $Y \in \{1, 0\}$
-        \end{itemize}
-      \end{itemize}
-
-      \end{column}
-
-    \begin{column}{0.5\textwidth}
-
-<<echo = FALSE>>=
-beta <- c(-5.5, 1)
-x    <- runif(100, 0, 12)
-eta  <- beta[1] + beta[2] * x
-pi   <- exp(eta) / (1 + exp(eta))
-y    <- rbinom(100, 1, pi)
-
-dat1 <- data.frame(x, y)
-
-p1 <- gg0(x = dat1$x, y = dat1$y) +
-    xlab("Hours of Study") +
-    ylab("Probability of Passing")
-p1
-@
-
-\end{column}
-\end{columns}
-
-\end{frame}
-
-%----------------------------------------------------------------------------------------------------------------------%
-
-\begin{frame}{Linear Regression for Binary Outcomes?}
-
-  \begin{columns}
-    \begin{column}{0.5\textwidth}
-
-      What happens if we try to model these data with linear regression?
-      \vc
-      \begin{itemize}
-      \item Hmm...notice any problems?
-      \end{itemize}
-
-    \end{column}
-
-    \begin{column}{0.5\textwidth}
-
-<<echo = FALSE>>=
-p1 + geom_smooth(method = "lm", se = FALSE)
-@
-
-\end{column}
-\end{columns}
-
-\end{frame}
-
-%----------------------------------------------------------------------------------------------------------------------%
-
-\begin{frame}{Logistic Regression Visualized}
-
-  \begin{columns}
-    \begin{column}{0.5\textwidth}
-
-      We get a much better model using logistic regression.
-      \vc
-      \begin{itemize}
-      \item The link function ensures legal predicted values.
-        \vc
-      \item The sigmoidal curve implies fluctuation in the effectiveness of extra study time.
-        \vc
-        \begin{itemize}
-        \item More study time is most beneficial for students with around \Sexpr{round(-beta[1] / beta[2], 2)} hours of
-          study.
-        \end{itemize}
-      \end{itemize}
-
-    \end{column}
-
-    \begin{column}{0.5\textwidth}
-
-<<echo = FALSE>>=
-tmp  <- with(dat1, seq(min(x), max(x), length.out = 500))
-eta2 <- beta[1] + beta[2] * tmp
-pi2  <- exp(eta2) / (1 + exp(eta2))
-dat2 <- data.frame(x = tmp, y = pi2)
-
-p1 + geom_line(aes(x = x, y = y), data = dat2, colour = "blue", linewidth = 1)
-@
-
-\end{column}
-\end{columns}
-
-\end{frame}
-
-\watermarkon %---------------------------------------------------------------------------------------------------------%
 
 \begin{frame}{Probabilities, Odds, \& Odds-Ratios}
 
